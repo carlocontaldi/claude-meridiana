@@ -70,6 +70,22 @@ class ParseResetTest(unittest.TestCase):
     def test_an_unknown_zone_is_none(self):
         self.assertIsNone(lw.parse_reset('resets 2pm (Mars/Olympus)', AT))
 
+    @unittest.skipUnless(hasattr(time, 'tzset'), 'needs time.tzset to set the local zone')
+    def test_with_no_zone_database_a_named_zone_is_read_as_local_time(self):
+        # Python on Windows has no zone database unless tzdata is installed; Claude Code names the local zone.
+        local = mock.patch.dict(os.environ, {'TZ': 'Europe/Rome'})
+        local.start()
+        self.addCleanup(time.tzset)
+        self.addCleanup(local.stop)
+        time.tzset()
+        for patch in (mock.patch.object(lw, 'available_timezones', return_value=set()),
+                      mock.patch.object(lw, 'ZoneInfo', side_effect=KeyError('Europe/Rome'))):  # fmt: skip
+            patch.start()
+            self.addCleanup(patch.stop)
+        # Rome is UTC+2 on Oct 20 and UTC+1 on Nov 2, after daylight saving time ends.
+        self.assertEqual(lw.parse_reset('resets 2pm (Europe/Rome)', AT), datetime(2026, 10, 20, 12, 0, tzinfo=UTC))
+        self.assertEqual(lw.parse_reset('resets Nov 2, 3am (Europe/Rome)', AT), datetime(2026, 11, 2, 2, 0, tzinfo=UTC))
+
     def test_text_without_a_reset_is_none(self):
         self.assertIsNone(lw.parse_reset('API Error: overloaded', AT))
 
