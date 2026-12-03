@@ -29,7 +29,7 @@ Python 3.9+, standard library only. It runs on Linux and Windows, and CI runs th
   longer matches.
 
 ```
-python3 sync.py           # copy into ../claude-portavoce/hooks and ../claude-goon/hooks
+python3 sync.py           # copy into ../claude-portavoce/hooks and ../claude-goon/hooks (clone both beside this folder)
 python3 sync.py --check   # exit 1 if a copy differs from limitwatch.py
 python3 -m unittest discover -s tests
 ```
@@ -121,8 +121,9 @@ What it costs:
 - If Goon takes more than 2 hours to finish after it claimed, Portavoce stops waiting and leaves the email to it; if
   Goon then fails, no email goes out.
 
-The verdict, note and sent mark stay after Goon's watcher ends, because Portavoce may still be reading them. Goon
-removes any older than a day when it next starts.
+The verdict, note and sent mark stay after Goon's watcher ends, because Portavoce may still be reading them. Whichever
+plugin next opens an offer or an intent removes the hand-over files older than a day, except an offer or intent that
+is still held.
 
 ## Private ntfy topics
 
