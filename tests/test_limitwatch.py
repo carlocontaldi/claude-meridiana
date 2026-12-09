@@ -647,6 +647,44 @@ class AnnouncementTest(unittest.TestCase):
         )
 
 
+class LastCallTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+
+    def marker(self, name, **fields):
+        data = {'kind': 'five_hour', 'resetsAt': stamp(AT), 'choice': 'leave', 'isRing': False, **fields}
+        (self.folder / f'{name}.json').write_text(json.dumps(data), encoding='utf-8')
+
+    def test_the_announcement_says_how_many_sessions_last_call_stopped(self):
+        five = lw.Cap('five_hour', AT)
+        self.assertEqual(
+            lw.announcement([five], [], 2),
+            "Your 5-hour limit has reset. You can continue. Timelord's Last call ran in 2 sessions before this reset.",
+        )
+        self.assertTrue(lw.announcement([five], [], 1).endswith('Last call ran in 1 session before this reset.'))
+
+    def test_automatic_last_calls_for_the_cap_are_counted_and_rings_and_other_limits_are_not(self):
+        self.marker('a')
+        self.marker('b', resetsAt=stamp(AT + timedelta(seconds=30)), choice='fresh')
+        self.marker('ring', isRing=True)
+        self.marker('weekly', kind='seven_day')
+        self.marker('later', resetsAt=stamp(AT + timedelta(hours=5)))
+        (self.folder / 'broken.json').write_text('{', encoding='utf-8')
+        self.assertEqual(lw.count_last_calls([lw.Cap('five_hour', AT)], self.folder), 2)
+        self.assertEqual(lw.count_last_calls([lw.Cap('weekly', AT)], self.folder), 1)
+
+    def test_a_marker_that_does_not_say_whether_it_was_a_ring_counts_as_none(self):
+        self.assertIsNone(lw.last_call_cap({'kind': 'five_hour', 'resetsAt': stamp(AT)}))
+        self.assertEqual(
+            lw.last_call_cap({'kind': 'five_hour', 'resetsAt': stamp(AT), 'isRing': False}), lw.Cap('five_hour', AT)
+        )
+
+    def test_the_folder_is_beside_claude_codes_own_files(self):
+        with mock.patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': '/c'}, clear=False):
+            os.environ.pop('MERIDIANA_LAST_CALL_DIR', None)
+            self.assertEqual(lw.last_call_dir(), Path('/c') / 'last-call')
+
+
 class SharedDirTest(unittest.TestCase):
     def test_the_folder_follows_the_claude_folder_unless_overridden(self):
         with mock.patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': '/cfg'}, clear=True):

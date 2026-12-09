@@ -65,6 +65,14 @@ month. These kinds only limit the credits, so a plugin can tell that the plan it
 The spend-cap and Fable rows come from Claude Code 2.1.322's own tables, not from a real error: every limit row seen so
 far is a 5-hour or weekly one.
 
+## Last calls
+
+[Claude Timelord](https://github.com/carlocontaldi/claude-timelord) writes one file per session it gives a Last call,
+`<CLAUDE_CONFIG_DIR or ~/.claude>/last-call/<session id>.json` (`MERIDIANA_LAST_CALL_DIR` overrides the folder).
+`last_call_cap` reads the limit an automatic Last call was for, with the kind mapped as in the table above, and none
+unless `isRing` is false (a Ring, or a Timelord too old to say). `count_last_calls` counts the files whose limit and reset (within a minute) match the caps that
+reset, and `announcement` ends with "Timelord's Last call ran in N sessions before this reset." when it is not 0.
+
 ## One email for both plugins
 
 Portavoce and Goon both email when a limit resets, and the free ntfy tier allows five emails a day. When both are
